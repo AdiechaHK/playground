@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PWA Vibration Demo</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            background-color: #f0f2f5;
+            text-align: center;
+            padding: 20px;
+        }
+        h1 { color: #333; }
+        .status {
+            margin-bottom: 20px;
+            padding: 10px;
+            border-radius: 8px;
+            font-weight: bold;
+            width: 100%;
+            max-width: 300px;
+        }
+        .supported { background-color: #d4edda; color: #155724; }
+        .unsupported { background-color: #f8d7da; color: #721c24; }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            width: 100%;
+            max-width: 400px;
+        }
+        button {
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            background-color: #007bff;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.1s, background-color 0.2s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        button:active { transform: scale(0.95); }
+        button.stop { background-color: #dc3545; grid-column: span 2; }
+        
+        /* Visual Fallback Animation */
+        @keyframes flash {
+            0% { background-color: #f0f2f5; }
+            50% { background-color: #cbd3da; }
+            100% { background-color: #f0f2f5; }
+        }
+        .visual-feedback {
+            animation: flash 0.2s ease-in-out;
+        }
+        .note {
+            margin-top: 30px;
+            font-size: 0.85rem;
+            color: #666;
+            max-width: 400px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Vibration API Demo</h1>
+    
+    <div id="status" class="status">Checking support...</div>
+
+    <div class="grid">
+        <button onclick="vibrate(200)">Short Buzz</button>
+        <button onclick="vibrate(500)">Long Buzz</button>
+        <button onclick="vibratePattern('success')">Success</button>
+        <button onclick="vibratePattern('error')">Error</button>
+        <button onclick="vibratePattern('sos')">SOS</button>
+        <button onclick="stopVibration()" class="stop">Stop All</button>
+    </div>
+
+    <p class="note">
+        <strong>Note:</strong> Requires Android (Chrome/Firefox/Edge). 
+        iOS Safari does not support the standard Vibration API; visual feedback will trigger instead.
+    </p>
+
+    <script>
+        const statusEl = document.getElementById('status');
+        const isSupported = 'vibrate' in navigator;
+
+        // 1. Initialize Status
+        if (isSupported) {
+            statusEl.textContent = "✅ Vibration Supported";
+            statusEl.className = "status supported";
+        } else {
+            statusEl.textContent = "❌ Not Supported (Visual Fallback Active)";
+            statusEl.className = "status unsupported";
+        }
+
+        // 2. Core Functions
+        function vibrate(duration) {
+            if (isSupported) {
+                navigator.vibrate(duration);
+            }
+            triggerVisualFeedback();
+        }
+
+        function stopVibration() {
+            if (isSupported) {
+                navigator.vibrate(0); // 0 stops vibration
+            }
+        }
+
+        function vibratePattern(type) {
+            if (!isSupported) {
+                triggerVisualFeedback();
+                return;
+            }
+
+            switch(type) {
+                case 'success':
+                    // Two short pulses
+                    navigator.vibrate([100, 50, 100]);
+                    break;
+                case 'error':
+                    // Long buzz, pause, long buzz
+                    navigator.vibrate([300, 100, 300, 100, 300]);
+                    break;
+                case 'sos':
+                    // Standard SOS: ... --- ...
+                    navigator.vibrate([
+                        100, 100, 100, // S
+                        300, 300, 300, // O
+                        100, 100, 100  // S
+                    ]);
+                    break;
+            }
+            triggerVisualFeedback();
+        }
+
+        // 3. Visual Fallback for iOS/Desktop
+        function triggerVisualFeedback() {
+            document.body.classList.remove('visual-feedback');
+            // Trigger reflow to restart animation
+            void document.body.offsetWidth; 
+            document.body.classList.add('visual-feedback');
+        }
+    </script>
+</body>
+</html>   
